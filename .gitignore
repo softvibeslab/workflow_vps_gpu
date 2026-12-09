@@ -1,0 +1,17 @@
+# Runtime / artefactos que NO entran al repos
+*.log
+__pycache__/
+*.pyc
+venv/
+node_modules/
+.env
+status.json
+http.log
+tunnel.log
+updater.log
+comfy.log
+input/
+output/
+temp/
+user/
+.agenticos_out/

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU AgenticOS — Generación en vivo</title>
+<style>
+  :root{--bg:#070B0B;--card:#0E1512;--line:#1E2B25;--txt:#F5F7F4;--mut:#9DB4A8;--grn:#2EF59B;--gold:#F2C97D;--red:#FF6B5E}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;padding:18px}
+  h1{font-size:20px;margin:0 0 2px} .sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 10px}
+  .big{font-size:26px;font-weight:700}.row{display:flex;justify-content:space-between;padding:3px 0;font-size:14px}
+  .ok{color:var(--grn)}.warn{color:var(--gold)}.bad{color:var(--red)}.mut{color:var(--mut)}
+  .bar{height:8px;background:#16211B;border-radius:6px;overflow:hidden;margin:6px 0 2px}.bar>i{display:block;height:100%;background:var(--grn)}
+  ul{margin:0;padding-left:16px;font-size:13px} li{padding:2px 0}
+  .foot{color:var(--mut);font-size:12px;margin-top:12px}
+</style></head><body>
+<h1>🎬 GPU AgenticOS — Generación en vivo</h1>
+<div class="sub">Instancia agenticos-gpu · RTX 4090 · se actualiza solo cada 5 s · <span id="ts" class="mut"></span></div>
+<div class="grid">
+  <div class="card"><h2>GPU</h2><div class="big" id="gpu-util">—</div>
+    <div class="row"><span class="mut">VRAM</span><span id="gpu-vram">—</span></div>
+    <div class="bar"><i id="vram-bar" style="width:0%"></i></div>
+    <div class="row"><span class="mut">Temperatura</span><span id="gpu-temp">—</span></div>
+    <div class="row"><span class="mut">ComfyUI</span><span id="comfy">—</span></div>
+    <div class="row"><span class="mut">Cola ComfyUI</span><span id="queue">—</span></div></div>
+  <div class="card"><h2>Reloj de créditos</h2><div class="big" id="elapsed">—</div>
+    <div class="row"><span class="mut">Tarifa</span><span>48 créditos/hora</span></div>
+    <div class="row"><span class="mut">Saldo tras 1er cargo</span><span>183,49 créditos</span></div>
+    <div class="row"><span class="mut">Siguiente cargo si sigue viva</span><span id="next-charge" class="warn">—</span></div>
+    <div class="row"><span class="mut">Para detener el cobro</span><span class="warn">Eliminar la instancia</span></div></div>
+  <div class="card"><h2>Instalación</h2><ul id="setup"></ul></div>
+  <div class="card"><h2>Modelos en disco</h2><ul id="models"></ul>
+    <div class="row"><span class="mut">Disco libre</span><span id="disk">—</span></div></div>
+  <div class="card"><h2>Inventario — cola de 42 piezas</h2><div class="big" id="inv-total">0 / 42</div>
+    <div class="bar"><i id="inv-bar" style="width:0%"></i></div><ul id="inv"></ul></div>
+</div>
+<div class="foot">Bloque 1 · piloto del taller (5) — Bloque 2 · loops del Compañero (6) — Bloque 3 · imágenes (16) — Bloque 3B · portadas animadas (8) — Bloque 4 · lanzamiento (7)</div>
+<script>
+const $=id=>document.getElementById(id);
+async function tick(){
+  try{
+    const s=await (await fetch('status.json?t='+Date.now())).json();
+    $('ts').textContent='Actualizado: '+s.actualizado;
+    $('gpu-util').textContent=s.gpu.util+'% en uso';
+    $('gpu-vram').textContent=s.gpu.vram_usada+' / '+s.gpu.vram_total;
+    $('vram-bar').style.width=s.gpu.vram_pct+'%';
+    $('gpu-temp').textContent=s.gpu.temp;
+    $('comfy').innerHTML=s.comfyui.activo?'<span class="ok">Activo</span>':'<span class="warn">Todavía no</span>';
+    $('queue').textContent=s.comfyui.en_cola+' en espera · '+s.comfyui.corriendo+' corriendo';
+    $('elapsed').textContent=s.reloj.transcurrido+' de la hora';
+    $('next-charge').textContent=s.reloj.siguiente_cargo;
+    $('setup').innerHTML=s.instalacion.map(p=>'<li>'+(p.hecho?'<span class="ok">✓</span> ':'<span class="mut">…</span> ')+p.nombre+'</li>').join('');
+    $('models').innerHTML=s.modelos.length?s.modelos.map(m=>'<li>'+m.nombre+' <span class="mut">'+m.gb+' GB</span></li>').join(''):'<li class="mut">Descargando…</li>';
+    $('disk').textContent=s.disco_libre;
+    const t=s.inventario.total; $('inv-total').textContent=t+' / 42';
+    $('inv-bar').style.width=Math.round(t/42*100)+'%';
+    $('inv').innerHTML=s.inventario.bloques.map(b=>'<li>'+b.nombre+': <b>'+b.hechas+'</b> <span class="mut">/ '+b.total+'</span></li>').join('');
+  }catch(e){ $('ts').textContent='Sin datos todavía…'; }
+}
+tick(); setInterval(tick,5000);
+</script></body></html>
